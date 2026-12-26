@@ -59,7 +59,7 @@ void main(){
     int ring=-1;
     vec3 c=space(d)*.77;
     vec3 glow=vec3(0.);
-    for(int i=0;i<18;i++){
+    for(int i=0;i<32;i++){
         if(float(i)>=count)break;
         int k=int(types[i].x);
         vec3 o=eye-balls[i].xyz;
@@ -132,7 +132,7 @@ void main(){
     }
     // 掠过几乎零厚度的主环时，按像素足迹积分细线，仍让行星本体和前景遮住远端。
     if(focusKind==28.&&altitude<160.){
-        for(int i=0;i<18;i++){
+        for(int i=0;i<32;i++){
             if(float(i)>=count)break;
             if(types[i].x!=3.)continue;
             vec3 o=(balls[i].xyz-eye)/balls[i].w;

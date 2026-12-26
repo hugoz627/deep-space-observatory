@@ -240,6 +240,6 @@ function atlasFrame(s){
         paths.push(...scale(add(b.origin,focus,-1),1/base),path?b.axis/base:0)
     }
     return {...values,altitude:h,focusKind:n.kind||0,landMap:close?n.terrain:0,
-        count:bodies.length,orbits:new Float32Array(paths),balls:new Float32Array(packed),rays:new Float32Array(lights),types:new Float32Array(meta),
+        count:packed.length/4,orbits:new Float32Array(paths),balls:new Float32Array(packed),rays:new Float32Array(lights),types:new Float32Array(meta),
         second:sys===binary?1:0,stellarHue:sys.nodes[n.host||1].kind||0,objectId:n.index+(s.scene-25)*3.17}
 }

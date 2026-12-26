@@ -1300,7 +1300,7 @@ int terrainKind;
 #define scene terrainKind
 uniform float count,focusKind,landMap,second,stellarHue,objectId;
 uniform vec3 starLight;
-uniform vec4 balls[18],rays[18],types[18],orbits[18];
+uniform vec4 balls[32],rays[32],types[32],orbits[32];
 // 大尺度和小尺度用相同的太阳方位。行星固连坐标下转动相机与太阳。
 vec3 solar(){
 #ifdef ORBITAL
@@ -2093,7 +2093,7 @@ void main(){
     int ring=-1;
     vec3 c=space(d)*.77;
     vec3 glow=vec3(0.);
-    for(int i=0;i<18;i++){
+    for(int i=0;i<32;i++){
         if(float(i)>=count)break;
         int k=int(types[i].x);
         vec3 o=eye-balls[i].xyz;
@@ -2166,7 +2166,7 @@ void main(){
     }
     // 掠过几乎零厚度的主环时，按像素足迹积分细线，仍让行星本体和前景遮住远端。
     if(focusKind==28.&&altitude<160.){
-        for(int i=0;i<18;i++){
+        for(int i=0;i<32;i++){
             if(float(i)>=count)break;
             if(types[i].x!=3.)continue;
             vec3 o=(balls[i].xyz-eye)/balls[i].w;
@@ -2902,7 +2902,7 @@ function atlasFrame(s){
         paths.push(...scale(add(b.origin,focus,-1),1/base),path?b.axis/base:0)
     }
     return {...values,altitude:h,focusKind:n.kind||0,landMap:close?n.terrain:0,
-        count:bodies.length,orbits:new Float32Array(paths),balls:new Float32Array(packed),rays:new Float32Array(lights),types:new Float32Array(meta),
+        count:packed.length/4,orbits:new Float32Array(paths),balls:new Float32Array(packed),rays:new Float32Array(lights),types:new Float32Array(meta),
         second:sys===binary?1:0,stellarHue:sys.nodes[n.host||1].kind||0,objectId:n.index+(s.scene-25)*3.17}
 }
 const rad=Math.PI/180

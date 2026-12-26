@@ -4,4 +4,4 @@ int terrainKind;
 #define scene terrainKind
 uniform float count,focusKind,landMap,second,stellarHue,objectId;
 uniform vec3 starLight;
-uniform vec4 balls[18],rays[18],types[18],orbits[18];
+uniform vec4 balls[32],rays[32],types[32],orbits[32];
