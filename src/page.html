@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>深空奇观 · Deep Space Observatory</title>
+<style>@@style.css@@</style>
+</head>
+<body>
+<canvas id="cosmos" aria-label="三维观测画面"></canvas>
+<div id="ui">@@ui.html@@</div>
+<script>
+'use strict'
+const core = `@@core.glsl@@
+`
+const bake = `@@sky.glsl@@`
+const post = `@@post.glsl@@`
+const worlds = `
+@@hole.glsl@@
+@@planets.glsl@@
+@@deep.glsl@@
+@@main.glsl@@
+`
+@@atlas.js@@
+@@engine.js@@
+@@camera.js@@
+@@app.js@@
+</script>
+</body>
+</html>
