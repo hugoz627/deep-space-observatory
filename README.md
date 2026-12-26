@@ -2,9 +2,53 @@
 
 双击根目录的 **[index.html](index.html)**，用启用图形加速的浏览器打开。文件可以单独拷走，支持断网和 `file://`。无需安装、构建、起服务或登录。GitHub 的源码预览不会运行页面，请先把 HTML 下载到本机。
 
+## 从恒星系开始
+
+**恒星系**展示恒星与绕行天体，默认打开太阳系。**知名恒星**展示六组名星及伴星。**星系**保留银河系等十二座星系。左侧分组旁的减号收起列表，窄屏横滑切换。旧版开场黑洞仍可按 **1** 直达。
+
+- 试试首屏的 **日地月**。太阳在地球后方，城市灯火在背光面可见。拖动环绕，滚轮调距，点月球或用上方菜单，镜头就会跟随。点 **降落** 到近侧回望地球。卫星回望预设会平滑调整到侧光时刻并暂停，点 **继续** 可看母星相位和地表光照变化。
+- 从太阳系点木星 → **卫星轨道** → 木卫二 → **降落**。再试土卫二，几乎沿环面看土星主环，细线和环影方向一致。退到卫星群后从上方俯看环带。原版行星页的地球、火星和四颗巨行星也有 **探索天然卫星** 入口。冥王星位于太阳系菜单的矮行星项。
+- **返回轨道** 回到近观。顶部左箭头退到卫星群、母行星或系统，路径上有记录时恢复上级构图和公转时刻。可用卫星菜单直接切回母行星。**聚焦** 重置当前目标构图，**全景** 回到当前概览的预设距离，**R** 重置整套系统。点击标题旁的 i 查名称、数据与科普。
+- 半人马座 α 的远伴星比邻星、巨蟹座 55 的 B 星、参宿七的 BC 伴星组有独立放大入口。开普勒-16 可同时看到内侧双星和外侧行星。选恒星后点 **看光球** 观察临边昏暗、亮区、暗斑与日冕，恒星没有降落操作。
+- **暂停** 冻结系统时钟，**继续** 回到 1 倍。速度滑杆范围为 0–3 倍，顶栏显示当前换算值，例如「2 日/秒」代表现实一秒推进约两个模拟日。切换层次会改变步速。轨道线、投影名称可以一起关闭。拥挤或受遮挡的名称会避让或省略，菜单仍可选中。
+- 同一套系统内可以跨目标拍摄。比如在木卫群记录 A，在木卫二冰面记录 B，再按空格。每次重播恢复 A 的时钟与跟随对象，按平滑变速积分。落地暂停的卫星镜头会转到 B 的回望时刻。普通动态镜头的 B 固定相对于目标的机位，行星相位、天气可能与手动记录时不同。建议跨层运镜至少 10 秒。
+
+### 天体范围与尺度
+
+18 个系统入口涵盖 30 个恒星或伴星目标、八大行星、矮行星冥王星、42 颗确认系外行星与 21 颗天然卫星，共 102 个可选实体。统计不重复计入原八大行星页和轨道概览。21 颗卫星是选集。参宿四伴星按目前证据示意，性质仍有待测定。未添加候选行星、假想系外卫星或虚构的生命迹象。
+
+- 总览按轨道顺序分配圆形示意轨道，放大天体、压缩距离。双星按近似质量比分配质心两侧的轨道，冥王星和冥卫一也绕外部共同质心运行。未完整测定的远伴星可能固定位置。未模拟轨道偏心、轨道面倾斜、章动、互扰和光行时，初始相位不是某天的星历。天王星、冥王星的卫星层随母体反向，海卫一相对海王星自转逆行。
+- 同一层公转保留周期比。主星和多数系外天体的自转、耀斑与云流速度为演示设定。跨层、回望、回退可重新定时。卫星以同步自转近似，朝母星的经线锁定。双星行星的盘面合成两个方向的漫射光，云间以质心方向近似。为避免示意球穿镜，近景会缩小非目标的远处天体，过近遮挡可淡出。
+- 卫星落地时过渡到实际半径和平均轨距之比，母行星在三维空间里接受光照，受地平线和环面遮挡。环厚度低于一像素时加宽细线。火卫采用扰动的三轴形状，临近地表过渡到局部高度场。行星轴倾、日照纬度、云影与地形均有艺术化处理，不模拟完整食季或地理坐标。原 **宇宙尺度** 页仍按后文的统一半径渲染。
+- 所有系外近景是**艺术想象**。23 颗采用可探索的岩石或冰壳设想，19 颗采用深厚大气设想。这是拍摄路线分类，不能用来判定真实成分、表面、海洋或宜居性。地形与云场按类型复用，部分目标有相似构造。卫星喷流、火山、极冠、裂谷、湖岸、母星光照与恒星活动都是原创程序化表现。
+
+### 资料与日期
+
+核对日为 **2026-12-26**。离线目录不会自动更新。确认名单与取整数据按 [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) 各系统概览的 Confirmed Planet，按公转周期从内到外排列。下表链接直达对应档案。半径和质量是观测推导或模型估计，径向速度的最低质量与半径分开注明。多解时取概览摘要，未列不确定度，不将质量换算成已知半径。
+
+| 系统 | 采用的行星 | 说明 |
+| --- | --- | --- |
+| [半人马座 α](https://exoplanetarchive.ipac.caltech.edu/overview/alf%20Cen) | 比邻星 d、b | 2 颗。排除 c、A 星候选与 B 星误报。参见 [ESO 近双星](https://www.eso.org/public/news/eso0307/) 与 [Kervella 等的远伴星轨道估计](https://arxiv.org/abs/1611.03495) |
+| [TRAPPIST-1](https://exoplanetarchive.ipac.caltech.edu/overview/TRAPPIST-1) | b、c、d、e、f、g、h | 7 颗。[NASA 系统介绍](https://science.nasa.gov/exoplanets/trappist1/) |
+| [开普勒-16](https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-16) | b | 1 颗。[NASA 环双星系统](https://science.nasa.gov/exoplanets/other-stars-other-worlds/kepler-16-b-almost-a-real-life-tatooine/) |
+| [开普勒-186](https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-186) | b、c、d、e、f | 5 颗 |
+| [开普勒-452](https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-452) | b | 1 颗。按档案状态纳入，弱信号的可靠性存在讨论 |
+| [开普勒-90](https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-90) | b、c、i、d、e、f、g、h | 8 颗。档案中另七颗以 KOI-351 列出 |
+| [飞马座 51](https://exoplanetarchive.ipac.caltech.edu/overview/51%20Peg) | b | 1 颗 |
+| [巨蟹座 55](https://exoplanetarchive.ipac.caltech.edu/overview/55%20Cnc) | A 的 e、b、c、f、d 和 B 的 b、c | 5 + 2 颗。B 星两颗见 Moutou 等 2026 |
+| [HR 8799](https://exoplanetarchive.ipac.caltech.edu/overview/HR%208799) | e、d、c、b | 4 颗。直接成像轨道与半径有模型依赖，e 按约 16.4 au 和约 1.6 太阳质量用开普勒第三定律估算约 52 年 |
+| [TOI-700](https://exoplanetarchive.ipac.caltech.edu/overview/TOI-700) | b、c、e、d | 4 颗 |
+| [K2-18](https://exoplanetarchive.ipac.caltech.edu/overview/K2-18) | c、b | 2 颗 |
+
+感谢由加州理工学院依据 NASA 合约在系外行星探索计划下运营的 NASA Exoplanet Archive。参见 [档案署名及 Christiansen 等 2025](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html)。仅手工摘取天体事实并自行撰写说明，未打包网站页面、插图、论文原文、机构徽标或整库。新增纹理和着色器均在本项目生成或编写。
+
+- [太阳](https://science.nasa.gov/sun/facts/)、[JPL 行星物理参数](https://ssd.jpl.nasa.gov/planets/phys_par.html)、[JPL 卫星物理参数](https://ssd.jpl.nasa.gov/sats/phys_par/)及[平均轨道根数](https://ssd.jpl.nasa.gov/sats/elem/)。卫星给平均半径、轨道半长轴和近似周期。木卫采用[旅行者号资料](https://ntrs.nasa.gov/citations/19800009792)中的常用恒星周期约数，和 JPL 部分平均根数表略有差异。
+- [月球与天然卫星概览](https://science.nasa.gov/solar-system/moons/facts/)、[火星](https://science.nasa.gov/mars/facts/)、[木卫二与轨道共振](https://science.nasa.gov/jupiter/jupiter-moons/europa/europa-facts/)、[土星卫星](https://science.nasa.gov/saturn/moons/)、[天王星卫星](https://science.nasa.gov/uranus/moons/)、[海卫一](https://science.nasa.gov/neptune/moons/triton/)、[冥王星与冥卫一](https://science.nasa.gov/dwarf-planets/pluto/facts/)。
+- [天狼星白矮伴星](https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/)、[织女星碎屑盘](https://science.nasa.gov/missions/hubble/nasas-hubble-webb-probe-surprisingly-smooth-disk-around-vega/)、[参宿四伴星的尾迹证据](https://science.nasa.gov/missions/hubble/nasa-hubble-helps-detect-wake-of-betelgeuses-elusive-companion-star/)、[参宿七多星层次及文献](https://en.wikipedia.org/wiki/Rigel)、[北极星三体](https://www.cfa.harvard.edu/news/polaris-north-star)、[心宿二大气](https://www.eso.org/public/news/eso1726/)、[心宿二 A、B 光谱讨论](https://www2.astro.uni-jena.de/images/stories/aiu/terra/neuh_betelgeuse_MNRAS_finall.pdf)。
+
 ## 从轨道飞到地表
 
-左侧按 **行星、星系、深空** 分组。点分组后直接选目标。初始黑洞、脉冲星、星云、虫洞和宇宙尺度在深空组。每个场景独立保留当前视角、光照和导演镜位。
+除恒星系与知名恒星，还可从 **行星、星系、深空** 分组直达原有内容。黑洞、脉冲星、星云、虫洞和宇宙尺度在深空组。每个场景独立保留当前视角、光照和导演镜位。
 
 - 在行星页右下角选一个地点，点 **降落** 或 **深入云层**。每颗行星有两条预设路线。自动飞行约 11 秒，点 **返回轨道** 返航。可在飞行中滚动、拖动画面或按移动键接管镜头。
 - 手动下降时滚轮向前或按住 **Q**，向上滚回或按 **E** 升高。轨道上的 W / S 也可推近和拉远。进近会自动对准所选地点，在低空切换为沿地形飞行，鼠标拖动转头，W / S 前进后退，A / D 横移。右下角显示所在高度区间。
@@ -87,17 +131,19 @@ Made with Natural Earth. [Natural Earth 使用条款](https://www.naturalearthda
 
 ## 源码与构建
 
-运行 `node build.mjs` 直接使用已有资源生成根目录单文件。构建只依赖 Node.js 内置模块。
+运行 `node build.mjs` 直接使用已有资源生成根目录单文件，再运行 `node tools/check.mjs` 检查目录数量、层次、轨道次序和回望时刻。构建只依赖 Node.js 内置模块。
 
 | 文件 | 职责 |
 | --- | --- |
 | `page.html`、`style.css`、`ui.html`、`app.js` | 分组导航、输入、飞行和导演面板、帧预算 |
+| `systems.js`、`orbits.js`、`navigation.js` | 分层天体目录、参考系与公转时钟、跟拍和返回 |
+| `orbitHeader.glsl`、`orrery.glsl`、`satellites.glsl` | 恒星系射线求交、光球、卫星和局部材质 |
 | `camera.js`、`engine.js`、`atlas.js` | 镜位、轨迹、WebGL 资源、地形限高 |
 | `core.glsl`、`sky.glsl`、`main.glsl`、`post.glsl` | 共享函数、星空、射线入口、后处理 |
 | `planets.glsl`、`surface.glsl`、`earth.webp`、`ground*.webp` | 行星、地表、云海与地理通道 |
 | `galaxy.js`、`stars.vert`、`stars.frag` | 三维星群生成、投影、尘带与光斑 |
 | `hole.glsl`、`deep.glsl` | 黑洞、脉冲星、体积与尺度场景 |
 
-如需重新生成纹理，可在带有 NumPy、SciPy、Pillow 和 pyshp 的 Python 3 环境中运行 `python3 tools/maps.py`。不附参数时只重建四幅地形。将上述三份 Natural Earth 数据解压至同一目录，保留 `NE1_50M_SR_W/NE1_50M_SR_W.tif`、`ne_10m_land.*` 和 `ne_10m_populated_places_simple.*`，再运行 `python3 tools/maps.py 数据目录` 即可同时重建地球底图。重新打包后方可在单文件中看到修改。
+如需重新生成纹理，可在带有 NumPy、SciPy、Pillow 和 pyshp 的 Python 3 环境中运行 `python3 tools/maps.py`。不附参数时只重建四幅原行星地形。在相同环境运行 `python3 tools/ice.py` 重建三幅卫星和系外共用的冰壳、沟槽、湖岸高度场。将上述三份 Natural Earth 数据解压至同一目录，保留 `NE1_50M_SR_W/NE1_50M_SR_W.tif`、`ne_10m_land.*` 和 `ne_10m_populated_places_simple.*`，再运行 `python3 tools/maps.py 数据目录` 即可同时重建地球底图。重新打包后方可在单文件中看到修改。
 
 具体检查项见 [SPEC.md](SPEC.md)。

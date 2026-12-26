@@ -15,6 +15,9 @@
 <script type="application/octet-stream" data-map="2">@@ground2.webp@@</script>
 <script type="application/octet-stream" data-map="8">@@ground8.webp@@</script>
 <script type="application/octet-stream" data-map="9">@@ground9.webp@@</script>
+<script type="application/octet-stream" data-map="30">@@ground30.webp@@</script>
+<script type="application/octet-stream" data-map="31">@@ground31.webp@@</script>
+<script type="application/octet-stream" data-map="32">@@ground32.webp@@</script>
 <script>
 'use strict'
 const core = `@@core.glsl@@
@@ -29,11 +32,21 @@ const worlds = `
 @@main.glsl@@
 `
 @@atlas.js@@
+const orbitalWorlds = `
+@@orbitHeader.glsl@@
+@@planets.glsl@@
+@@satellites.glsl@@
+@@surface.glsl@@
+@@orrery.glsl@@
+`
 @@engine.js@@
 const starsVertex = `@@stars.vert@@`
 const starsFragment = `@@stars.frag@@`
 @@galaxy.js@@
+@@systems.js@@
+@@orbits.js@@
 @@camera.js@@
+@@navigation.js@@
 @@app.js@@
 </script>
 </body>

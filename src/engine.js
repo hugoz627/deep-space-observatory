@@ -1,3 +1,4 @@
+const mix=(a,b,t)=>a+(b-a)*t
 const $ = id => document.getElementById(id)
 const canvas = $('cosmos')
 const gl = canvas.getContext('webgl2',{alpha:false, antialias:false, depth:false, stencil:false})
@@ -70,7 +71,8 @@ function draw(pass,w,h,values={},count=0){
     gl.useProgram(pass.handle)
     gl.uniform2f(pass.loc.size,w,h)
     for(const [key,v] of Object.entries(values)){
-        if(Array.isArray(v))gl.uniform3fv(pass.loc[key],v)
+        if(v instanceof Float32Array)gl.uniform4fv(pass.loc[key+"[0]"],v)
+        else if(Array.isArray(v))gl.uniform3fv(pass.loc[key],v)
         else if(key==='scene'||key==='black')gl.uniform1i(pass.loc[key],v)
         else gl.uniform1f(pass.loc[key],v)
     }
@@ -83,7 +85,7 @@ draw(painter,4096,2048)
 gl.generateMipmap(plane)
 gl.deleteProgram(painter.handle)
 const lens=createTexture(3)
-const renderPass=program(worlds), postPass=program(post)
+const renderPass=program(worlds), postPass=program(post), atlasPass=program(orbitalWorlds)
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const add=(a,b,s=1)=>a.map((x,i)=>x+b[i]*s)
 const scale=(a,s)=>a.map(x=>x*s)
@@ -96,7 +98,7 @@ function camera({yaw,pitch,roll,distance,focus}){
     return {right,front,up:cross(right,front),eye:add(focus,front,-distance)}
 }
 function paint(values,w,h){
-    const hdr=values.scene>=13&&hdrAvailable
+    const hdr=galaxy(values.scene)&&hdrAvailable
     if(w!==canvas.width||h!==canvas.height||highRange!==hdr){
         highRange=hdr
         canvas.width=w
@@ -104,13 +106,14 @@ function paint(values,w,h){
         target(lens,w,h)
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
-    if(heights.has(values.scene)){
+    const terrain=values.landMap??values.scene
+    if(heights.has(terrain)){
         gl.activeTexture(gl.TEXTURE4)
-        gl.bindTexture(plane,heights.get(values.scene).texture)
+        gl.bindTexture(plane,heights.get(terrain).texture)
         gl.activeTexture(gl.TEXTURE3)
     }
-    draw(renderPass,w,h,values)
-    if(values.scene>=13)drawGalaxy(values,w,h)
+    draw(stellar(values.scene)?atlasPass:renderPass,w,h,values)
+    if(galaxy(values.scene))drawGalaxy(values,w,h)
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     gl.generateMipmap(plane)
     draw(postPass,w,h,{air:values.air,black:values.black,scene:values.scene,eye:values.eye})

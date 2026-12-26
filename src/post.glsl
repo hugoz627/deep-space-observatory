@@ -7,7 +7,7 @@ void main(){
         vec4 s=textureLod(frame,uv,float(i));
         bloom+=s.rgb*s.a*.19+vec3(1.,.82,.66)*s.a*.042;
     }
-    if(scene>=13){
+    if(scene>=13&&scene<25){
         float dist=length(eye);
         float exposure=mix(.32,1.38,smoothstep(.2,3.2,dist));
         c+=min(vec3(.12),bloom*.039)*air;

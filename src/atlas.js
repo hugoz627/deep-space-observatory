@@ -42,5 +42,5 @@ function elevation(scene,x,z){
     }
     let h=sample(96,0)
     if(Math.max(Math.abs(x),Math.abs(z))<6)h+=sample(12,1)
-    return scene===1?Math.max(h,0):h
+    return scene===1||scene===32?Math.max(h,0):h
 }

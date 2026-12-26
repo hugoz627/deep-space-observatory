@@ -8,9 +8,16 @@
   <div>深空奇观<small>DEEP SPACE OBSERVATORY</small></div>
 </header>
 <nav aria-label="切换场景" class="glass">
-  <div id="groups"><button>行星</button><button>星系</button><button>深空</button></div>
+  <div id="groups"><button>恒星系</button><button>知名恒星</button><button>行星</button><button>星系</button><button>深空</button><button id="collapse" aria-expanded="true" title="收起或展开列表">−</button></div>
   <div id="worlds"></div>
 </nav>
+<div id="tags" hidden></div>
+<section id="route" class="glass" hidden>
+  <div><button id="up"></button><select id="target" aria-label="选择天体"></select><button id="companions"></button></div>
+  <div><button id="refocus">聚焦</button><button id="pause">暂停</button><button id="paths" aria-pressed="true">轨迹与名称</button><span id="rate"></span></div>
+  <small id="note"></small>
+</section>
+<button id="legacyMoons" class="glass" hidden>探索天然卫星 ›</button>
 <section class="glass" id="flight" hidden>
   <div><span id="level"></span><select id="site" aria-label="选择着陆或入云地点"></select></div>
   <div><button id="land">降落</button><button id="orbit">返回轨道</button></div>
@@ -71,6 +78,7 @@
   </dl>
   <p>调好构图，依次点 A、B 记录两处镜位。输入秒数，按 H 隐藏界面，再按空格播放。使用系统录屏保存画面。</p>
   <p>按住 Shift 点击可召回镜位。滚轮推进或升高。行星低空用 WASD 移动，Q 降 E 升。选择海湾可贴海飞行。巨行星只可穿云。</p>
+  <p>恒星系中点天体或用顶部菜单跟随。选行星后点「卫星轨道」。回望母星会选取侧光时刻并暂停，点「继续」恢复。左右拖动环绕，按 H 一并隐藏轨道线。</p>
   <small id="meter"></small>
 </aside>
 <div id="toast" class="glass" role="status" hidden></div>

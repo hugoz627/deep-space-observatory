@@ -22,6 +22,13 @@ float relief(vec2 xz){
 float groundAt(vec2 xz){
     float h=textureLod(landscape,xz/96.+(.5+.5/1024.),0.).r;
     if(max(abs(xz.x),abs(xz.y))<6.)h+=relief(xz);
+#ifdef ORBITAL
+    // 远处只保留缓坡，压低重复的岩块轮廓，近处法线和相机仍读同一张图。
+    if(focusKind>=20.&&focusKind<=40.){
+        float r=length(xz-localEye.xz);
+        h-=.0022*sq(max(0.,r-16.));
+    }
+#endif
     if(altitude>23.){
         float k=S(26.,52.,length(xz-localEye.xz))*S(23.,44.,altitude);
         if(k>0.)h=mix(h,(scene==1?5.:1.)+11.*(ridges(xz)-.49),k);
@@ -30,7 +37,7 @@ float groundAt(vec2 xz){
 }
 float traceGround(vec3 o,vec3 d){
     // 将海平面作为步进的终点，但必须先确认最后一段内没有更近的陆地。
-    float sea=scene==1&&d.y<0.?-o.y/d.y:500.;
+    float sea=(scene==1||scene==32)&&d.y<0.?-o.y/d.y:500.;
     float end=min(320.,sea);
     float t=max(.001,(o.y-20.)/max(.0001,-d.y)),prev=0.;
     for(int i=0;i<416;i++){
@@ -50,6 +57,12 @@ float traceGround(vec3 o,vec3 d){
         prev=t;
         // 擦过一连串山脊时逐渐扩大步长，保证在预算内覆盖到远平面。
         float stride=(1.+t)*(.0019+.026*S(108.,208.,float(i)));
+#ifdef ORBITAL
+        if(focusKind>=20.&&focusKind<=40.){
+            stride=(1.+t)*(.0011+.017*S(196.,270.,float(i)));
+            t=min(end,t+max(stride,gap/(4.32-d.y)));
+        }else
+#endif
         t=min(end,t+max(stride,gap/(3.08-d.y)));
     }
     return sea;
@@ -146,6 +159,9 @@ vec3 surfaceColor(vec3 p,vec3 d,vec3 l,float t,vec3 haze){
     base*=1.-.31*pebble+.61*mineral;
     base*=max(.28,1.+grit*.93+sand*.74+.22*(fault-.5)*slope);
     base*=1.-.26*bell((layer-.34)*31.)*slope;
+#ifdef ORBITAL
+    if(focusKind>=14.)return iceSoil(p,d,l,n,base*ao,h,layer,slope,grit,shadow);
+#endif
     float sunlit=S(-.16,.17,l.y);
     vec3 ambient=scene==8?vec3(.041,.047,.061):haze*.291;
     if(scene==9)ambient+=vec3(.33,.229,.119);
@@ -231,6 +247,9 @@ vec3 landColor(vec3 ray,vec3 sun,float depth,vec3 bg,vec3 haze){
         float dist=max(0.,depth-altitude*1.03);
         float dust=scene==9?.043:scene==1?.023:scene==2?.031:0.;
         float fog=1.-exp(-max(.0,dist)*dust*(.56+air*.46));
+#ifdef ORBITAL
+        if(focusKind>=20.&&focusKind<=40.)fog=0.;
+#endif
         if(scene==2)fog+=.16*mist(p*.19+time*.076)*air;
         bg=mix(soil,haze,sat(fog)*.91);
         if(scene==9)bg*=vec3(.86,.78,.69);
@@ -240,9 +259,16 @@ vec3 landColor(vec3 ray,vec3 sun,float depth,vec3 bg,vec3 haze){
 }
 vec3 surface(vec3 d,vec3 skyColor){
     vec3 ray=local(d),sun=local(solar());
-    bool gas=scene==3||scene>=10;
+    bool gas=scene==3||(scene>=10&&scene<=12);
     vec3 low,high,top;
     palette(low,high,top);
+#ifdef ORBITAL
+    if(focusKind>=54.){
+        float f=.5+.46*sin(2.77*objectId);
+        vec3 tint=mix(vec3(1.24,.662,.498),vec3(.611,.85,1.12),f);
+        low*=tint; top*=tint; high*=tint;
+    }
+#endif
     float noon=S(-.15,.21,sun.y);
     float strength=.19+.81*noon;
     vec3 haze=high*(scene==9?.71:.85);
@@ -253,6 +279,15 @@ vec3 surface(vec3 d,vec3 skyColor){
     bg+=vec3(.98,.824,.593)*(.46*pow(shine,22.)+1.6*pow(shine,1350.))*air;
     bg=mix(skyColor,bg,(1.-S(38.,149.,altitude))*(scene==8?0.:1.));
     if(scene==8)bg+=vec3(2.)*pow(shine,4000.);
+#ifdef ORBITAL
+    if(focusKind>=14.&&!gas){
+        bg=skyColor+vec3(1.42,1.1,.79)*pow(shine,3200.);
+        if(scene==32){
+            haze=vec3(.843,.433,.128);
+            bg=mix(bg,vec3(.87,.414,.109)*(.9-.64*ray.y),.79);
+        }
+    }
+#endif
     float depth=gas?500.:traceGround(localEye,ray);
     if(!gas){
         vec2 edge=vec2(dFdx(depth),dFdy(depth));
@@ -271,6 +306,12 @@ vec3 surface(vec3 d,vec3 skyColor){
         }
         bg=land;
     }
+#ifdef ORBITAL
+    if(focusKind>=14.&&!gas){
+        if(scene==32&&depth<330.)bg=mix(bg,haze,.94*(1.-exp(-.029*depth)));
+        return bg;
+    }
+#endif
     if(scene!=8){
         if(scene!=2)bg=cloudscape(localEye,ray,sun,bg,depth,low,high);
         else bg+=vec3(.139,.063,.028)*mist(ray*vec3(10.,39.,15.)+time*.029)*air;

@@ -25,6 +25,7 @@ const catalog=[
     ['波德星系','M81','明亮而集中的核球外围，年轻的蓝色恒星勾勒出旋臂。'],
     ['雪茄星系','M82','密集的恒星形成活动推动热气体从狭长星盘的两侧向外流动。']
 ]
+for(const sys of systems)catalog.push([sys.name,sys.en,sys.story,'公转与自转'])
 const icons={
     tune:'M4 7h7m4 0h5M4 17h3m4 0h9M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     up:'m6 15 6-6 6 6',
@@ -79,6 +80,7 @@ function setScene(index){
     keys.clear()
     pointers.clear()
     if(id!==index){quality=1;since=performance.now();samples=0}
+    fromPlanet=0
     id=index
     const current=stages[id]
     state=current.pose
@@ -99,12 +101,14 @@ function setScene(index){
     buttons.forEach((el,i)=>el.setAttribute('aria-current',i===id))
     showGroup(groups.findIndex(g=>g.includes(id)))
     buttons[id].scrollIntoView({block:'nearest',inline:'nearest'})
-    flightPanel()
+    setupRoute()
+    if(!stellar(id))flightPanel()
     sync(state)
 }
-const groups=[planets,Array.from({length:12},(_,i)=>13+i),[0,4,5,6,7]]
+const groups=[systems.slice(0,12).map((_,i)=>25+i),systems.slice(12).map((_,i)=>37+i),planets,Array.from({length:12},(_,i)=>13+i),[0,4,5,6,7]]
 const buttons=[]
 function showGroup(g){
+    if($('worlds').hidden)$('collapse').click()
     Array.from($('groups').children).forEach((el,i)=>el.setAttribute('aria-pressed',g===i))
     $('worlds').replaceChildren(...groups[g].map(i=>buttons[i]))
     $('worlds').scrollTop=0
@@ -118,7 +122,10 @@ function thumbnails(){
         button.title=name+(i<8?' · '+(i+1):'')
         const image=document.createElement('canvas')
         image.width=image.height=96
-        if(galaxy(i)){
+        if(stellar(i)){
+            const sys=system(i)
+            button.innerHTML='<span>'+name+'</span><em>'+(i===25?'21 卫星':i===26?'比邻星':i<37?sys.nodes.filter(n=>n.terrain).length+' 行星':sys.en.split(' · ')[0])+'</em>'
+        }else if(galaxy(i)){
             button.innerHTML='<small>'+catalog[i][1]+'</small>'+name
         }else{
             const p=initial(i)
@@ -129,20 +136,31 @@ function thumbnails(){
             button.append(image,name)
         }
     })
-    Array.from($('groups').children).forEach((el,i)=>el.onclick=()=>showGroup(i))
+    Array.from($('groups').children).slice(0,5).forEach((el,i)=>el.onclick=()=>showGroup(i))
 }
-function flightPanel(){
-    $('flight').hidden=!isPlanet(id)
+function flightPanel(p=state){
+    $('flight').hidden=!landing(p)
     $('views').hidden=!galaxy(id)
     $('locate').hidden=id!==13
     $('sunMark').hidden=true
-    if(!isPlanet(id))return
-    $('land').textContent=giant(id)?'深入云层':'降落'
-    $('site').replaceChildren(...sites[id].map(([name],i)=>new Option(name,i)))
-    $('site').value=Math.round(state.site)
-    $('tips').textContent=giant(id)?'无固态地表 · WASD 飞行 · Q 降 E 升':'WASD 漫游 · Q 降 E 升 · 拖动转头'
+    if(!landing(p))return
+    $('land').textContent=cloudsFor(p)?'深入云层':'降落'
+    $('site').replaceChildren(...siteList(p).map(([name],i)=>new Option(name,i)))
+    $('site').value=Math.round(p.site)
+    $('tips').textContent=cloudsFor(p)?'无固态地表 · WASD 飞行 · Q 降 E 升':'WASD 漫游 · Q 降 E 升 · 拖动转头'
 }
 function descend(){
+    if(move&&stellar(id)&&(move.b.anchor!==state.anchor||Object.keys(state.weights).length>1)){
+        // 用户在靠近途中就指定落点时，保留当前移动镜位作为起点。
+        const orbit=copy(move.b)
+        if(!landing(orbit))return
+        orbit.site=Number($('site').value)
+        remember(orbit)
+        begin(state,destination(orbit),12,true)
+        return
+    }
+    if(!landing(state))return
+    if(stellar(id)&&height(state)>13000)remember(state)
     const site=Number($('site').value)
     const start=copy(state)
     if(height(state)>13000)start.site=site
@@ -154,6 +172,11 @@ $('site').onchange=()=>{
     else state.site=goal.site=Number($('site').value)
 }
 $('orbit').onclick=()=>{
+    if(stellar(id)){
+        const anchor=(move?.b||state).anchor
+        const saved=bookmarks.get(id+'-'+anchor)
+        return travelTo(anchor,saved&&height(saved)>1000)
+    }
     const target={...initial(id),site:Math.round(state.site),light:state.light,speed:state.speed,air:state.air}
     begin(state,target,height(state)<260?9:4,true)
 }
@@ -203,7 +226,8 @@ for(const key of ['A','B']){
         if(move)stop()
         if(event.shiftKey){
             state=copy(stages[id][key]||preset(key))
-            flightPanel()
+            if(stellar(id))atlasUI(state)
+            else flightPanel()
             stages[id].pose=state
             goal=copy(state)
             sync(state)
@@ -343,10 +367,16 @@ function loop(t){
     if(!document.body.classList.contains('clean')){
         if(id===7)mark(values)
         if(id===13)locateSun(values)
-        if(isPlanet(id)){
+        if(stellar(id)){
+            skyLabels()
+            $('pause').textContent=state.speed?'暂停':'继续'
+            const days=state.speed*state.rate
+            $('rate').textContent=(days===0?'已暂停':days<.1?(days*1440).toPrecision(2)+' 分/秒':Number(days.toPrecision(3))+' 日/秒')
+        }
+        if(landing(state)){
             const h=height(state)
             if(move)$('site').value=Math.round(state.site)
-            $('level').textContent=h>1500?'轨道':h>110?'高空':h>5?'下降区':giant(id)?'云间':'近地'
+            $('level').textContent=h>1500?'轨道':h>110?'高空':h>5?'下降区':cloudsFor(state)?'云间':'近地'
         }
         if(move||id===7)sync(state)
         else if(flying(id)&&!pointers.size)sync(goal)
@@ -371,6 +401,6 @@ fold(compact.matches)
 canvas.onwebglcontextlost=e=>{e.preventDefault();document.body.classList.remove('clean');fail('显卡上下文已中断，请重新打开文件。')}
 loadMaps().then(()=>{
     thumbnails()
-    setScene(0)
+    setScene(25)
     requestAnimationFrame(loop)
 }).catch(error=>{console.error(error);fail('无法载入内嵌数据，请使用新版浏览器。')})

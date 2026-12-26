@@ -1,6 +1,10 @@
 // 大尺度和小尺度用相同的太阳方位。行星固连坐标下转动相机与太阳。
 vec3 solar(){
+#ifdef ORBITAL
+    return starLight;
+#else
     return normalize(vec3(sin(light),scene==3?-.28:.32,cos(light)));
+#endif
 }
 float clouds(vec3 p){
     p=spin(p,.49*fb(p*3.)+.18*sin(10.*p.y));
