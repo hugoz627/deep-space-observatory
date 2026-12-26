@@ -35,6 +35,61 @@ def geography(folder):
     Image.fromarray(np.uint8(255*data)).save(out/'earth.webp', quality=95)
 
 
+def talus(x, z, span, rocks, seed):
+    # 多个倾斜破裂面相交，岩块有偏心的台顶、剖面和不等宽的碎屑裙。
+    rng = np.random.default_rng(seed)
+    n = len(x)
+    stones = np.zeros_like(x)
+    for cx, cz, r, height in rocks:
+        a, b = int(n*(cx/span+.5)), int(n*(cz/span+.5))
+        width = int(1.6*r*n/span)+2
+        box = np.s_[max(0,b-width):b+width+1, max(0,a-width):a+width+1]
+        u, v = (x[box]-cx)/r, (z[box]-cz)/r
+        angle = rng.uniform(0, np.pi*2)
+        j = u*np.cos(angle)-v*np.sin(angle)
+        k = (u*np.sin(angle)+v*np.cos(angle))*rng.uniform(.97, 1.78)
+        top = rng.uniform(.65, 1.1)+rng.uniform(-.5,.5)*j+rng.uniform(-.4,.4)*k
+        d = np.maximum(np.abs(j)*.94, np.abs(k))
+        d = np.maximum(d, np.abs(j*.91+k*.65)*rng.uniform(.68,1.15))
+        d = np.maximum(d, np.abs(j*.67-k*.87+.18)*rng.uniform(.74,1.12))
+        profile = np.minimum(top, (1-d)*rng.uniform(1.68,2.58))
+        if r>.14:
+            fault = k+.32*j+rng.uniform(-.46,.46)
+            profile -= rng.uniform(.13,.32)*clip(fault*9)
+            profile -= .09*np.exp(-((fault+.04)*22)**2)
+            profile += .035*np.sin(15*j+4*k)*np.cos(11*k-3*j)
+        profile = np.maximum(profile, .27*clip(1.22-d)**2)
+        stones[box] = np.maximum(stones[box], profile*height)
+    return stones
+
+
+def foreground(scene, x, z):
+    # 落点附近单独以八倍密度采样。细节向边缘减至零，边界不会接入对面的石块。
+    rng = np.random.default_rng(41+scene)
+    rocks = {
+        1: [(-2,-3,1.1,.56),(1.3,-2,.55,.43),(2.5,-5,1.3,1.02),(.71,-.72,.23,.14)],
+        2: [(-2,-3,1.1,.72),(1.3,-2,.61,.48),(2.5,-5,1.3,.84),(-.4,-1,.24,.17),(1,-.8,.16,.07)],
+        8: [(-1.6,-2.4,.63,.31),(.96,-1.37,.31,.22),(-.22,-.91,.12,.077)],
+        9: [(-2,-3,1.1,.29),(1.3,-2,.62,.17),(-.37,-1,.31,.068),(.62,-.74,.18,.087)]
+    }[scene]
+    for cx, cz, r, height in rocks.copy():
+        for i in range(27):
+            a = rng.uniform(0,2*np.pi)
+            d = r*rng.uniform(.64,1.42)
+            s = r*rng.uniform(.055,.235)
+            rocks.append((cx+np.cos(a)*d, cz+np.sin(a)*d, s, s*height/r))
+    for i in range(8200):
+        cx, cz = rng.uniform(-6,6,2)
+        r = .014+.082*rng.random()**5
+        rocks.append((cx,cz,r,r*rng.uniform(.23,.72)))
+    stones = talus(x,z,12,rocks,scene+64)
+    erosion = gaussian_filter(rng.normal(size=x.shape),2.7)*.37+gaussian_filter(rng.normal(size=x.shape),.8)*.072
+    stones += np.minimum(stones,.147)*erosion
+    stones += .0019+.003*gaussian_filter(rng.normal(size=x.shape),.8)
+    border = clip(6-np.maximum(np.abs(x),np.abs(z)))
+    return np.maximum(0,stones)*border**2*(3-2*border)
+
+
 def terrain(scene):
     # 水平原点在中心。环形边界上构造不同尺度的岩层、丘陵和风化基底。
     rng = np.random.default_rng(10+scene)
@@ -76,32 +131,25 @@ def terrain(scene):
             d = (radius(cx,cz)+warp*.33)/r
             h += r*.64*(ramp(1-d)-.29*ramp(1-d*6))+ramp(1-d)*grain*.32
         h += .47*ramp((wave(x+wave(z,3)+warp*.3,5)+.4)*13)
-    # 多尺度孤石直接写入高度场，参与遮挡、阴影和镜头限高。
+    # 外围大块岩石随地势起伏，近处碎石由独立的细节通道叠加。
+    rocks = []
     for i in range(3600):
         cx,cz = rng.uniform(-48,48,2)
         r = .12+1.13*rng.random()**7
-        if i < 5:
-            cx,cz,r = [(-2,-3,1.1),(1.3,-2,.55),(2.5,-5,1.3),(-.4,-1,.22),(1,-.8,.16)][i]
-        elif abs(cx)<2 and -4<cz<1:
+        if i<5 or (abs(cx)<2 and -4<cz<1) or max(abs(cx),abs(cz))>46:
             continue
-        if abs(cx)>46 or abs(cz)>46:
-            continue
-        a,b = int((cx+48)*n/span), int((cz+48)*n/span)
-        s = int(r*n/span)+2
-        box = np.s_[b-s:b+s+1, a-s:a+s+1]
-        u, v = (x[box]-cx)*rng.uniform(.86,1.48)/r, (z[box]-cz)/r
-        angle = cx+cz
-        j, k = u*np.cos(angle)-v*np.sin(angle), u*np.sin(angle)+v*np.cos(angle)
-        d = np.maximum(np.maximum(np.abs(j), np.abs(k)), (np.abs(j)+np.abs(k))*.71)
-        d = d*(1+.073*grain[box])
-        h[box] += clip(1.34-d*1.42)*r*rng.uniform(.32,1.06)*(1+grain[box]*.21+.18*j)
+        # 维持原先的随机数次序，保留外围地标的分布，横截面由破裂面单独控制。
+        _, amplitude = rng.uniform([.86,.32],[1.48,1.06])
+        rocks.append((cx,cz,r,r*amplitude*.89))
+    h += talus(x,z,span,rocks,100+scene)
     if scene==8:
         h = h*ramp(radius(0,0)/3)+2.62*(1-ramp(radius(0,0)/3))
     if scene==9:
         h *= 1-.71*ramp(1-radius(0,-4)/9)
-    h = np.uint16(np.clip((h+12)*256,0,8191))
-    # 红、绿合成定点高度，分通道过滤仍保持线性。
-    img = Image.fromarray(np.uint8(np.stack((h//32,(h%32)*8,np.zeros_like(h)),axis=-1)))
+    h = np.uint16(np.clip((h+12)*2048,0,65535))
+    # 红绿合成 16 位基底，蓝色存放平方根压缩的近场高差，给小碎石更多精度。
+    fine = np.rint(255*np.sqrt(clip(foreground(scene,x/8,z/8)/1.5)))
+    img = Image.fromarray(np.uint8(np.stack((h//256,h%256,fine),axis=-1)))
     img.save(out/f'ground{scene}.webp',lossless=True)
 
 if __name__ == '__main__':

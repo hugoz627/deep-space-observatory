@@ -1,129 +1,156 @@
 // 球面法线构造局部东、天、南坐标；切入地景时沿用同一镜头和光向。
 vec3 local(vec3 v){return vec3(dot(v,east),dot(v,zenith),-dot(v,north));}
-float groundAt(vec2 xz,float lod){
-    vec2 value=textureLod(landscape,xz/96.+(.5+.5/1024.),lod).rg*255.;
-    float h=value.x*.125+value.y/2048.-12.;
+// 平滑格点导数，逐层转动取样轴，避免微分后显出方格。
+float smoothNoise(vec3 p){
+    vec3 f=fract(p);
+    return noise3(floor(p)+f*f*(3.-2.*f));
+}
+float ridges(vec2 p){
+    vec3 q=twist*vec3(p*.079,float(scene));
+    q+=.46*smoothNoise(q*1.7);
+    float f=0.,amplitude=.52;
+    for(int i=0;i<5;i++){
+        f+=amplitude*smoothNoise(q);
+        q=twist*q*2.11+2.7;
+        amplitude*=.49;
+    }
+    return f;
+}
+float relief(vec2 xz){
+    return textureLod(landscape,xz/12.+(.5+.5/1024.),0.).g;
+}
+float groundAt(vec2 xz){
+    float h=textureLod(landscape,xz/96.+(.5+.5/1024.),0.).r;
+    if(max(abs(xz.x),abs(xz.y))<6.)h+=relief(xz);
     if(altitude>23.){
         float k=S(26.,52.,length(xz-localEye.xz))*S(23.,44.,altitude);
-        if(k>.0){
-            float ridge=mist(vec3(xz*.068,float(scene)));
-            h=mix(h,(scene==1?5.:1.)+11.*(ridge-.49),k);
-        }
+        if(k>0.)h=mix(h,(scene==1?5.:1.)+11.*(ridges(xz)-.49),k);
     }
     return h;
 }
-float floorAt(vec2 p,float lod){
-    float h=groundAt(p,lod);
-    return scene==1?max(h,0.):h;
-}
 float traceGround(vec3 o,vec3 d){
-    float t=max(.012,(o.y-16.)/max(.001,-d.y)),prev=0.;
-    float seaDist=scene==1&&d.y<0.?-o.y/d.y:500.;
-    for(int i=0;i<132;i++){
+    // 将海平面作为步进的终点，但必须先确认最后一段内没有更近的陆地。
+    float sea=scene==1&&d.y<0.?-o.y/d.y:500.;
+    float end=min(320.,sea);
+    float t=max(.001,(o.y-20.)/max(.0001,-d.y)),prev=0.;
+    for(int i=0;i<416;i++){
         vec3 p=o+d*t;
-        float gap=p.y-floorAt(p.xz,clamp(log2(t*.037),0.,2.));
-        if(gap<.0016+t*.00078){
-            float b=t,a=prev;
-            for(int j=0;j<8;j++){
+        float gap=p.y-groundAt(p.xz);
+        if(gap<=0.){
+            float a=prev,b=t;
+            for(int j=0;j<11;j++){
                 float m=.5*(a+b);
                 vec3 q=o+d*m;
-                if(q.y<floorAt(q.xz,clamp(log2(m*.037),0.,2.)))b=m;
+                if(q.y<=groundAt(q.xz))b=m;
                 else a=m;
             }
-            return b;
+            return .5*(a+b);
         }
+        if(t>=end||(p.y>20.&&d.y>0.))break;
         prev=t;
-        t+=max(.042+t*.016,gap/(1.95-d.y));
-        if(t>=seaDist)return seaDist;
-        if(t>300.||(p.y>16.&&d.y>0.))break;
+        // 擦过一连串山脊时逐渐扩大步长，保证在预算内覆盖到远平面。
+        float stride=(1.+t)*(.0019+.026*S(108.,208.,float(i)));
+        t=min(end,t+max(stride,gap/(3.08-d.y)));
     }
-    return seaDist;
+    return sea;
 }
 float shading(vec3 p,vec3 l){
-    float t=.083,f=1.;
-    for(int i=0;i<18;i++){
+    float t=.028,f=1.;
+    for(int i=0;i<23;i++){
         vec3 q=p+l*t;
-        float gap=q.y+.029-floorAt(q.xz,0.);
+        float gap=q.y+.008-groundAt(q.xz);
         f=min(f,5.8*gap/t);
-        t+=max(.059+t*.21,gap*.61);
+        t+=max(.018+t*.23,gap*.53);
         if(f<=0.||t>18.)break;
     }
     return sat(f);
 }
-// 局部的碎石嵌在起伏地形上。根据像素足迹消隐远处的法线起伏。
-float gravel(vec2 point,float scale){
-    vec2 cell=floor(point*scale);
-    vec2 p=fract(point*scale)-.5;
-    float r=hash(cell);
-    p-=.14*(vec2(hash(cell+3.),hash(cell-11.))-.5);
-    p=turn(7.*r)*p;
-    float facet=max(max(abs(p.x),1.4*abs(p.y)),.836*dot(abs(p),vec2(1.)));
-    return max(0.,.35*r*r-facet);
+// 法线跟随像素足迹。用不同半径取样刻画石缝、碎屑与坡面遮光。
+vec3 terrainNormal(vec2 pos,float e,float h,out float ao){
+    vec2 dx=vec2(e,0.);
+    float a=groundAt(pos-dx),b=groundAt(pos+dx);
+    float c=groundAt(pos-dx.yx),f=groundAt(pos+dx.yx);
+    vec3 n=normalize(vec3(a-b,2.*e,c-f));
+    ao=clamp(.95+(4.*h-a-b-c-f)*n.y*.21/e,.58,1.);
+    return n;
 }
 vec3 surfaceColor(vec3 p,vec3 d,vec3 l,float t,vec3 haze){
-    float lod=clamp(log2(t*.037),0.,2.);
-    vec2 e=vec2(.047+t*.001,0.);
-    float a=groundAt(p.xz-e.xy,lod),b=groundAt(p.xz+e.xy,lod);
-    float c=groundAt(p.xz-e.yx,lod),f=groundAt(p.xz+e.yx,lod);
-    float h=groundAt(p.xz,lod);
-    float ao=clamp(.925+(4.*h-a-b-c-f)*2.,.41,1.);
-    vec3 n=normalize(vec3(a-b,2.*e.x,c-f));
+    float h=groundAt(p.xz);
+    float pixel=t*view/size.y;
+    float fine=(1.-S(5.,6.,max(abs(p.x),abs(p.z))))*(1.-S(.008,.033,pixel));
+    float ao;
+    vec3 n=terrainNormal(p.xz,.056+pixel,h,ao);
+    if(fine>0.){
+        float cavity;
+        vec3 facets=terrainNormal(p.xz,.009+pixel,h,cavity);
+        n=normalize(mix(n,facets,.84*fine));
+        ao*=mix(1.,cavity,.73*fine);
+    }
+    p.y=scene==1?max(h,0.):h;
     float shadow=shading(p,l);
-    float grit=fb(p*11.)-.5;
-    float sand=mist(p*88.)-.5;
-    float pebbles=0.;
-    if(t<14.){
-        for(int i=0;i<2;i++){
-            float f=i==0?11.:42.;
-            vec2 g=vec2(.053/f,0.);
-            float stones=gravel(p.xz,f);
-            float fade=(1.-S(43.,113.,t*f))*S(.55,.96,n.y);
-            vec2 bump=vec2(stones-gravel(p.xz+g,f),stones-gravel(p.xz+g.yx,f));
-            n.xz+=bump*fade*9.;
-            pebbles+=fade*stones;
-        }
+    float grit=(fb(twist*p*11.)-.5)*(1.-S(.032,.17,pixel));
+    float sand=(mist(twist*p*88.)-.5)*(1.-S(.004,.023,pixel));
+    // 岩屑沉积按世界坐标分布，随像素覆盖宽度淡出，避免远景跳动。
+    float pebble=0.,mineral=0.;
+    if(pixel<.009){
+        float weight=1.-S(.0012,.009,pixel);
+        vec3 q=twist*(p*146.)+grit;
+        vec3 grainSlope=vec3(noise3(q),noise3(q+13.),noise3(q+27.))-.5;
+        float fleck=mist(q*.38+noise3(q*1.3)*.42);
+        pebble=S(.54,.76,fleck)*weight;
+        n+=grainSlope*weight*(.49+.52*pebble);
+        mineral=(noise3(q*1.82)-.5)*weight;
     }
     if(scene==2){
-        float wave=sin(p.x*76.+sin(5.*p.z)*2.+p.z*31.+.67*sin(19.*p.z));
-        n.x+=.19*wave*S(.61,.94,n.y)*(1.-S(2.,8.,t));
+        float dune=sin(p.x*76.+sin(5.*p.z)*2.+p.z*31.+.67*sin(19.*p.z));
+        n.x+=.11*dune*S(.61,.94,n.y)*(1.-S(2.,8.,t));
     }
     n=normalize(n+vec3(grit,sand,noise3(p*21.)-.5)*.36);
     float facing=sat(dot(n,l));
     float slope=1.-S(.55,.95,n.y);
-    float stripe=.5+.5*sin(h*18.+grit*2.+p.x*.73+9.*mist(p*1.8)+.5*p.z);
-    float layer=fb(p*vec3(1.4,7.,1.4)+grit);
-    vec3 base;
+    // 用扭曲的沉积层和非等距破裂面替代等高线。
+    vec3 strata=vec3(p.x,p.y+.42*fb(twist*p*.84),p.z);
+    float layer=fb(twist*(strata*vec3(1.3,6.2,1.3))+grit*.56);
+    float fault=smoothNoise(twist*p*2.1+layer);
+    vec3 sea=vec3(0.),base;
+    float water=0.;
     if(scene==1){
-        if(h<.004){
+        float margin=.006+.87*t*view/size.y;
+        water=1.-S(0.,margin,h);
+        if(water>0.){
             vec3 ripple=vec3(mist(p*vec3(6.,1.,35.)+time*.51)-.5,0.,mist(p*19.-time*.37)-.5);
             vec3 wn=normalize(vec3(0.,1.,0.)+ripple*.29);
             vec3 r=reflect(d,wn);
             float glint=pow(sat(dot(r,l)),96.);
-            vec3 sea=mix(vec3(.018,.157,.204),vec3(.041,.54,.502),exp(h*3.));
+            sea=mix(vec3(.018,.157,.204),vec3(.041,.54,.502),exp(min(h,0.)*3.));
             sea=mix(sea,haze*.86,pow(1.-abs(dot(wn,d)),3.));
             sea+=S(-.052,.006,h+grit*.16)*.33;
-            return sea*(.38+.62*shadow)+vec3(1.,.95,.76)*glint*shadow;
+            sea=sea*(.38+.62*shadow)+vec3(1.,.95,.76)*glint*shadow;
         }
         base=mix(vec3(.16,.31,.091),vec3(.315,.295,.26),sat(slope+h*.14+grit));
         base=mix(vec3(.83,.73,.51),base,S(.03,.24,h));
         base=mix(base,vec3(.97,.99,1.),S(4.,6.,h+grit*3.-slope*3.));
     }else if(scene==2){
-        base=mix(vec3(.91,.489,.262),vec3(.49,.166,.084),sat(slope+.04*h+.12*stripe));
-        base*=.73+layer*.49+stripe*.11;
+        base=mix(vec3(.91,.489,.262),vec3(.49,.166,.084),sat(slope+.04*h+.11*fault));
+        base*=.73+layer*.49+fault*.11;
     }else if(scene==9){
         base=mix(vec3(.227,.112,.061),vec3(.644,.348,.105),layer);
-        base*=.67+stripe*.157;
+        base*=.67+fault*.157;
     }else{
         base=mix(vec3(.206,.189,.177),vec3(.751,.708,.648),layer);
     }
-    base*=max(.28,1.+grit*.93+sand*.74+.22*(stripe-.5)*slope);
-    base*=1.-.38*S(.026,.134,pebbles);
-    base*=1.-.38*bell((layer-.34)*49.)*slope;
+    float rock=fine>0.?fine*S(.004,.033,relief(p.xz)):0.;
+    vec3 stone=scene==1?vec3(.44,.386,.322):scene==2?vec3(.53,.214,.101):
+               scene==9?vec3(.32,.16,.097):vec3(.405,.389,.368);
+    base=mix(base,stone*(.52+.86*layer),.76*rock);
+    base*=1.-.31*pebble+.61*mineral;
+    base*=max(.28,1.+grit*.93+sand*.74+.22*(fault-.5)*slope);
+    base*=1.-.26*bell((layer-.34)*31.)*slope;
     float sunlit=S(-.16,.17,l.y);
     vec3 ambient=scene==8?vec3(.041,.047,.061):haze*.291;
     if(scene==9)ambient+=vec3(.33,.229,.119);
     vec3 lightColor=scene==9?vec3(1.46,.96,.42):vec3(1.06,.96,.83);
-    return base*ao*(ambient+lightColor*(.09+.91*facing)*shadow*sunlit);
+    return mix(base*ao*(ambient+lightColor*(.09+.91*facing)*shadow*sunlit),sea,water);
 }
 void palette(out vec3 low,out vec3 high,out vec3 top){
     if(scene==10){low=vec3(.193,.062,.043);high=vec3(1.,.641,.372);top=vec3(.137,.075,.15);}
@@ -197,6 +224,20 @@ vec3 cloudscape(vec3 o,vec3 d,vec3 l,vec3 bg,float limit,vec3 low,vec3 high){
     }
     return bg*trans+cloud;
 }
+vec3 landColor(vec3 ray,vec3 sun,float depth,vec3 bg,vec3 haze){
+    if(depth<330.){
+        vec3 p=localEye+ray*depth;
+        vec3 soil=surfaceColor(p,ray,sun,depth,haze);
+        float dist=max(0.,depth-altitude*1.03);
+        float dust=scene==9?.043:scene==1?.023:scene==2?.031:0.;
+        float fog=1.-exp(-max(.0,dist)*dust*(.56+air*.46));
+        if(scene==2)fog+=.16*mist(p*.19+time*.076)*air;
+        bg=mix(soil,haze,sat(fog)*.91);
+        if(scene==9)bg*=vec3(.86,.78,.69);
+        if(scene==2)bg*=vec3(.92,.79,.69);
+    }
+    return bg;
+}
 vec3 surface(vec3 d,vec3 skyColor){
     vec3 ray=local(d),sun=local(solar());
     bool gas=scene==3||scene>=10;
@@ -213,16 +254,22 @@ vec3 surface(vec3 d,vec3 skyColor){
     bg=mix(skyColor,bg,(1.-S(38.,149.,altitude))*(scene==8?0.:1.));
     if(scene==8)bg+=vec3(2.)*pow(shine,4000.);
     float depth=gas?500.:traceGround(localEye,ray);
-    if(depth<330.){
-        vec3 p=localEye+ray*depth;
-        vec3 soil=surfaceColor(p,ray,sun,depth,haze);
-        float dist=max(0.,depth-altitude*1.03);
-        float dust=scene==9?.043:scene==1?.023:scene==2?.031:0.;
-        float fog=1.-exp(-max(.0,dist)*dust*(.56+air*.46));
-        if(scene==2)fog+=.16*mist(p*.19+time*.076)*air;
-        bg=mix(soil,haze,sat(fog)*.91);
-        if(scene==9)bg*=vec3(.86,.78,.69);
-        if(scene==2)bg*=vec3(.92,.79,.69);
+    if(!gas){
+        vec2 edge=vec2(dFdx(depth),dFdy(depth));
+        vec3 dx=dFdx(ray),dy=dFdy(ray);
+        vec3 land=landColor(ray,sun,depth,bg,haze);
+        // 仅在深度跳变的遮挡边缘补两条子像素射线，避免山脊随镜头移动闪烁。
+        if(length(edge)>.031*depth&&altitude<23.){
+            vec2 axis=normalize(edge);
+            vec3 offset=dx*(axis.x*.32-axis.y*.14)+dy*(axis.y*.32+axis.x*.14);
+            for(int i=0;i<2;i++){
+                vec3 sampleRay=normalize(ray+(i==0?offset:-offset));
+                float hit=traceGround(localEye,sampleRay);
+                land+=landColor(sampleRay,sun,hit,bg,haze);
+            }
+            land/=3.;
+        }
+        bg=land;
     }
     if(scene!=8){
         if(scene!=2)bg=cloudscape(localEye,ray,sun,bg,depth,low,high);
