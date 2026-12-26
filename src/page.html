@@ -10,6 +10,11 @@
 <body>
 <canvas id="cosmos" aria-label="三维观测画面"></canvas>
 <div id="ui">@@ui.html@@</div>
+<script type="application/octet-stream" data-map="0">@@earth.webp@@</script>
+<script type="application/octet-stream" data-map="1">@@ground1.webp@@</script>
+<script type="application/octet-stream" data-map="2">@@ground2.webp@@</script>
+<script type="application/octet-stream" data-map="8">@@ground8.webp@@</script>
+<script type="application/octet-stream" data-map="9">@@ground9.webp@@</script>
 <script>
 'use strict'
 const core = `@@core.glsl@@
@@ -19,11 +24,15 @@ const post = `@@post.glsl@@`
 const worlds = `
 @@hole.glsl@@
 @@planets.glsl@@
+@@surface.glsl@@
 @@deep.glsl@@
 @@main.glsl@@
 `
 @@atlas.js@@
 @@engine.js@@
+const starsVertex = `@@stars.vert@@`
+const starsFragment = `@@stars.frag@@`
+@@galaxy.js@@
 @@camera.js@@
 @@app.js@@
 </script>

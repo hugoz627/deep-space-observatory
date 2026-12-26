@@ -1,9 +1,12 @@
 #version 300 es
 precision highp float;
+precision highp int;
 precision highp sampler3D;
 out vec4 color;
 uniform sampler3D grain;
-uniform sampler2D atlas, sky, frame;
+uniform highp sampler2D atlas, sky, frame, landscape;
+uniform float altitude, phase;
+uniform vec3 east, north, zenith, localEye;
 uniform vec2 size;
 uniform float time, air, light, view, detail;
 uniform vec3 eye, right, up, front, travel, routeX, routeY, routeZ;

@@ -7,7 +7,20 @@
   </svg>
   <div>深空奇观<small>DEEP SPACE OBSERVATORY</small></div>
 </header>
-<nav aria-label="切换场景" class="glass" id="worlds"></nav>
+<nav aria-label="切换场景" class="glass">
+  <div id="groups"><button>行星</button><button>星系</button><button>深空</button></div>
+  <div id="worlds"></div>
+</nav>
+<section class="glass" id="flight" hidden>
+  <div><span id="level"></span><select id="site" aria-label="选择着陆或入云地点"></select></div>
+  <div><button id="land">降落</button><button id="orbit">返回轨道</button></div>
+  <p id="tips"></p>
+</section>
+<span id="sunMark" hidden>太阳系 · 示意</span>
+<button id="locate" aria-pressed="false" class="glass" hidden>标注太阳系</button>
+<section class="glass" id="views" hidden>
+  <button id="face">正面</button><button id="side">侧看</button><button id="inside">飞入</button><button id="outside">飞出</button>
+</section>
 <section class="glass" id="settings">
   <button id="fold" aria-expanded="true" aria-controls="controls"><i data-icon="tune"></i>观测参数<i data-icon="up"></i></button>
   <div id="controls">
@@ -57,7 +70,7 @@
     <dt>运镜 / 停止</dt><dd>空格</dd>
   </dl>
   <p>调好构图，依次点 A、B 记录两处镜位。输入秒数，按 H 隐藏界面，再按空格播放。使用系统录屏保存画面。</p>
-  <p>按住 Shift 点击可召回镜位。飞行时速度调为零可悬停。</p>
+  <p>按住 Shift 点击可召回镜位。滚轮推进或升高。行星低空用 WASD 移动，Q 降 E 升。选择海湾可贴海飞行。巨行星只可穿云。</p>
   <small id="meter"></small>
 </aside>
 <div id="toast" class="glass" role="status" hidden></div>

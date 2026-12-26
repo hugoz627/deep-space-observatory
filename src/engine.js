@@ -12,9 +12,9 @@ void main(){
     vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
     gl_Position=vec4(p*2.-1.,0.,1.);
 }`
-function program(fragment){
+function program(fragment,vs=vertex){
     const handle = gl.createProgram()
-    for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,core+fragment]]) {
+    for (const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,core+fragment]]) {
         const shader=gl.createShader(type)
         gl.shaderSource(shader, source)
         gl.compileShader(shader)
@@ -33,7 +33,7 @@ function program(fragment){
         const {name}=gl.getActiveUniform(handle,i)
         loc[name]=gl.getUniformLocation(handle,name)
     }
-    ;['grain','atlas','sky','frame'].forEach((key,id)=>gl.uniform1i(loc[key],id))
+    ;['grain','atlas','sky','frame','landscape'].forEach((key,id)=>gl.uniform1i(loc[key],id))
     return {handle,loc}
 }
 const plane=gl.TEXTURE_2D
@@ -57,14 +57,15 @@ const voxels=new Uint8Array(128**3)
 for(let i=0;i<voxels.length;i++) voxels[i]=random()*256
 gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,128,128,128,0,gl.RED,gl.UNSIGNED_BYTE,voxels)
 createTexture(1)
-gl.texImage2D(plane,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,geography())
-gl.generateMipmap(plane)
+
+const hdrAvailable=!!gl.getExtension('EXT_color_buffer_float')
+let highRange=false
 function target(texture,w,h){
-    gl.texImage2D(plane,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+    gl.texImage2D(plane,0,highRange?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,highRange?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null)
     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,plane,texture,0)
 }
-function draw(pass,w,h,values={}){
+function draw(pass,w,h,values={},count=0){
     gl.viewport(0,0,w,h)
     gl.useProgram(pass.handle)
     gl.uniform2f(pass.loc.size,w,h)
@@ -73,7 +74,7 @@ function draw(pass,w,h,values={}){
         else if(key==='scene'||key==='black')gl.uniform1i(pass.loc[key],v)
         else gl.uniform1f(pass.loc[key],v)
     }
-    gl.drawArrays(gl.TRIANGLES,0,3)
+    gl.drawArrays(count?gl.POINTS:gl.TRIANGLES,0,count||3)
 }
 const buffer=gl.createFramebuffer()
 const painter=program(bake)
@@ -95,14 +96,22 @@ function camera({yaw,pitch,roll,distance,focus}){
     return {right,front,up:cross(right,front),eye:add(focus,front,-distance)}
 }
 function paint(values,w,h){
-    if(w!==canvas.width||h!==canvas.height){
+    const hdr=values.scene>=13&&hdrAvailable
+    if(w!==canvas.width||h!==canvas.height||highRange!==hdr){
+        highRange=hdr
         canvas.width=w
         canvas.height=h
         target(lens,w,h)
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+    if(heights.has(values.scene)){
+        gl.activeTexture(gl.TEXTURE4)
+        gl.bindTexture(plane,heights.get(values.scene).texture)
+        gl.activeTexture(gl.TEXTURE3)
+    }
     draw(renderPass,w,h,values)
+    if(values.scene>=13)drawGalaxy(values,w,h)
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     gl.generateMipmap(plane)
-    draw(postPass,w,h,{air:values.air,black:values.black})
+    draw(postPass,w,h,{air:values.air,black:values.black,scene:values.scene,eye:values.eye})
 }
