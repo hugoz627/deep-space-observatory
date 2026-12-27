@@ -43,29 +43,61 @@ function enterMoons(){
     fromPlanet=host
     atlasUI(state)
 }
-function skyLabels(){
-    const sys=system(id),taken=[]
-    const enabled=$('paths').getAttribute('aria-pressed')==='true'
-    const obstacles=['nav','#settings','#flight','#route','#info','#director','#tools'].map(sel=>document.querySelector(sel).getBoundingClientRect())
+let tagLayout
+// 与样式表中的按钮圆角、名称引线长度一致，单位为 CSS 像素。
+const tagCorner=9,tagLine=9
+function overlapsTag(a,b){
+    // 圆角矩形各向内缩一个圆角半径，再比较间距，避免透明角擦过时短暂闪断。
+    const pad=tagCorner+(b.corner||0)
+    const dx=Math.max(0,a.left-b.right+pad,b.left-a.right+pad)
+    const dy=Math.max(0,a.top-b.bottom+pad,b.top-a.bottom+pad)
+    return Math.hypot(dx,dy)<pad+2
+}
+function coversStar({x,y,width},box){
+    // 单独检查底板和一像素宽的引线，底板额外留出亚像素取整的余量。
+    const bottom=box.bottom-tagLine
+    const dx=Math.max(0,box.left-x,x-box.right)
+    const dy=Math.max(0,box.top-y,y-bottom)
+    return Math.hypot(dx,dy)<width+.1||
+        Math.hypot((box.left+box.right)/2-x,Math.max(0,bottom-y,y-box.bottom))<width+.5
+}
+function skyLabels(now=performance.now()){
     const tags=$('tags').children
+    const enabled=$('paths').getAttribute('aria-pressed')==='true'
+    // 每次换系统后在界面可见时统一量一次，避免用字符数估算的空白区误触避让。
+    if(enabled&&!tagLayout){
+        for(const el of tags)el.hidden=false
+        tagLayout=Array.from(tags,el=>{
+            const {width,height}=el.getBoundingClientRect()
+            return {width,height,showAfter:0}
+        })
+    }
     for(const el of tags)el.hidden=true
-    if(!enabled)return
+    if(!enabled||height(state)<260)return
+    const sys=system(id),taken=[]
+    const stars=projections.filter(q=>sys.nodes[q.i].star)
+    const obstacles=['nav','#settings','#flight','#route','#info','#director','#tools'].map(sel=>document.querySelector(sel).getBoundingClientRect())
     for(const point of projections.sort((a,b)=>a.depth-b.depth)){
         const {x,y,width,i}=point
         const n=sys.nodes[i]
-        if(i===state.anchor||width<1.5||width>95||n.moon&&width<4||height(state)<260)continue
-        const el=tags[i],w=el.textContent.length*6.6+14
+        if(i===state.anchor||width<1.5||width>95||n.moon&&width<4)continue
+        const el=tags[i],label=tagLayout[i],w=label.width/2
         const top=y-width-33
         if(x<w||x>innerWidth-w||top<3||top+33>innerHeight)continue
-        if([...taken,...obstacles].some(r=>r.left<x+w&&r.right>x-w&&r.top<top+32&&r.bottom>top))continue
+        const box={left:x-w,right:x+w,top,bottom:top+label.height+tagLine,corner:tagCorner}
+        // 快速绕行的目标可能只在面板边缘露出几帧。离开面板后稍等再显示名称。
+        if(obstacles.some(r=>overlapsTag(box,r)))label.showAfter=now+200
+        if(now<label.showAfter||taken.some(r=>overlapsTag(box,r)))continue
+        if(stars.some(q=>q.i!==i&&coversStar(q,box)))continue
         if(projections.some(q=>q.i!==i&&Math.hypot(q.x-x,q.y-y)<q.width&&q.depth<point.depth))continue
         el.style.left=x+'px'
         el.style.top=top+'px'
         el.hidden=false
-        taken.push({left:x-w,right:x+w,top,bottom:top+34})
+        taken.push(box)
     }
 }
 function setupRoute(){
+    tagLayout=null
     $('route').hidden=$('tags').hidden=!stellar(id)
     $('legacyMoons').hidden=!solarBodies[id]?.group||!isPlanet(id)
     if(!stellar(id))return
