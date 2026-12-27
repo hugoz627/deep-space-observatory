@@ -2774,6 +2774,8 @@ function layout(s){
             const size=mix(.27,1,local)
             axis*=size
             r*=size
+            // 全景时钟下比邻星的行星每秒绕行数十圈，镜头转入局部层级后再逐渐显现。
+            if(nodes[n.host]===prox)r*=smooth(.5,1,local)
         }
         if(n.hub){
             const local=weight(n.hub)+weight(n.index)+nodes.reduce((w,m)=>w+(m.host===n.index?weight(m.index):0),0)
@@ -2785,7 +2787,8 @@ function layout(s){
         let spin=n.spin?tau*s.days/n.spin:n.star?s.time*(n.kind===-5?.027:.079):turn+s.time*.041
         const body={n,center:pos,r,axis,origin:center,turn,sun,spin}
         positions[n.index]=body
-        if(n.map)continue
+        // 运镜仍需目标位置，零半径的天体不参与渲染、轨迹、标注和拾取。
+        if(n.map||r===0)continue
         bodies.push(body)
         if(!n.group)continue
         const local=weight(n.group)+n.children.reduce((a,i)=>a+weight(i),0)
